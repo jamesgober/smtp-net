@@ -246,10 +246,12 @@ impl Message {
     /// # Examples
     ///
     /// ```
+    /// # #[cfg(feature = "std")] {
     /// let msg = smtp_net::Message::text("no-reply@example.com", "user@example.org", "Hi", "Hello.")?;
     /// let prepared = msg.prepare()?;
     /// assert_eq!(prepared.envelope().recipients().len(), 1);
     /// assert!(prepared.bytes().ends_with(b"Hello."));
+    /// # }
     /// # Ok::<(), smtp_net::Error>(())
     /// ```
     ///

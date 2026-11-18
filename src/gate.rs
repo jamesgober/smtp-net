@@ -37,10 +37,12 @@ use crate::message::prepared::Envelope;
 ///     }
 /// }
 ///
+/// # #[cfg(feature = "client")] {
 /// let server = smtp_net::Server::builder("127.0.0.1", smtp_net::Security::PlaintextLoopback)
 ///     .gate(Budget { left: AtomicU32::new(500) })
 ///     .build()?;
 /// # let _ = server;
+/// # }
 /// # Ok::<(), smtp_net::Error>(())
 /// ```
 pub trait SendGate: Send + Sync {
