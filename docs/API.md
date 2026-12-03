@@ -50,6 +50,7 @@ mail server.
   - [Replies](#replies)
 - [Job payloads](#job-payloads)
   - [PreparedMessage](#preparedmessage)
+  - [From a job worker](#from-a-job-worker)
   - [Envelope](#envelope)
   - [DSN](#dsn)
 - [DKIM](#dkim)
@@ -771,6 +772,58 @@ assert!(PreparedMessage::decode(&damaged).is_err());
 # Ok::<(), smtp_net::Error>(())
 ```
 
+### From a job worker
+
+A job handler decodes the stored payload and sends it through one `Pool`
+shared by every worker thread. Each outcome maps to what the job runner
+does next:
+
+| Outcome | Means | The runner |
+|---|---|---|
+| `Ok(report)` | the server accepted the message | marks the job done |
+| `Err(e)` with `e.possibly_delivered()` | the connection was lost after the end of the data; the server may have the message | decides: a retry sends the same bytes and `Message-ID`, so it is a copy of the same message, which is usually right for verification and reset mail; where a second copy matters, dead-letter it for a person |
+| `Err(e)` with `e.is_temporary()` | nothing was delivered and a later try may work (a busy server, a lost connection, `Throttled`, `PoolExhausted`) | retries, after `e.retry_after()` when given |
+| any other `Err(e)` | permanent: a damaged payload, refused recipients, a failed login | dead-letters the job |
+
+Set `Timeouts::total` a few seconds under the job's lease, so a slow
+server fails the send before the runner gives the job to another worker.
+
+```rust
+use smtp_net::testing::{Fault, TestServer};
+use smtp_net::{Message, Pool, PreparedMessage, Stage, Timeouts};
+use std::time::Duration;
+
+#[derive(Debug, PartialEq)]
+enum Outcome { Done, Retry(Option<Duration>), PossiblyDelivered, DeadLetter }
+
+fn send_job(pool: &Pool, payload: &[u8]) -> Outcome {
+    let Ok(prepared) = PreparedMessage::decode(payload) else { return Outcome::DeadLetter };
+    match pool.send_prepared(&prepared) {
+        Ok(_) => Outcome::Done,
+        Err(e) if e.possibly_delivered() => Outcome::PossiblyDelivered,
+        Err(e) if e.is_temporary() => Outcome::Retry(e.retry_after()),
+        Err(_) => Outcome::DeadLetter,
+    }
+}
+
+let payload = Message::text("no-reply@example.com", "user@example.org", "Hi", "Hello")?.prepare()?.encode();
+let pool_for = |server: &TestServer| -> Result<Pool, smtp_net::Error> {
+    let mut t = Timeouts::local();
+    t.total = Some(Duration::from_secs(55));
+    Pool::new(server.server_builder().timeouts(t).build()?, 4)
+};
+
+let ok = TestServer::start()?;
+assert_eq!(send_job(&pool_for(&ok)?, &payload), Outcome::Done);
+let busy = TestServer::builder().fault(Fault::ReplyAt { stage: Stage::Mail, reply: "451 4.3.0 try later" }).start()?;
+assert_eq!(send_job(&pool_for(&busy)?, &payload), Outcome::Retry(None));
+let lost = TestServer::builder().fault(Fault::CloseAfterDataEnd).start()?;
+assert_eq!(send_job(&pool_for(&lost)?, &payload), Outcome::PossiblyDelivered);
+let refused = TestServer::builder().fault(Fault::RejectRecipient(0)).start()?;
+assert_eq!(send_job(&pool_for(&refused)?, &payload), Outcome::DeadLetter);
+# Ok::<(), smtp_net::Error>(())
+```
+
 ### Envelope
 
 The SMTP envelope: the reverse-path and the forward-paths.
@@ -1341,3 +1394,4 @@ Each change is recorded in `dev/PLAN.md` section 19.
 | 0.8.0 | A reply to a command not yet written closes the session (`StartTlsInjection` for STARTTLS, `Protocol(UnexpectedReply)` otherwise) | D-128 |
 | 0.8.0 | `DomainLimit` forgets only domains with no count left; `Secret` equality takes time that depends only on the lengths; `Mailbox::parse` takes the last `<...>` as the address; many recipients deduplicate by a sorted set | D-129 |
 | 0.8.0 | New: `Server::oauth2`; `Server::{local, starttls, implicit_tls}` check the host at the first connect (`Config(InvalidHost)`) | D-130 |
+| 0.8.1 | No API change: the "From a job worker" section and `examples/prepared_job.rs` | D-133 |
