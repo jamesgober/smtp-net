@@ -97,6 +97,7 @@ Depends on: task-io in production and the first site live (James).
 - [x] `docs/API.md` rewritten as a task-oriented reference of every public item; it and the README compile as doctests (D-110).
 - [x] Defect found and fixed: `DomainLimit` admitted everything through the count-based `SendGate::admit`, so a caller using that method had no per-domain limit (D-111).
 - [x] Bugs found before the field test: commands left queued after a refused send, fixed in 0.7.2 (D-119); body write deadlines, `Timeouts::total`, DKIM oversigning, long display names, gate refunds, EHLO capabilities, command-line limits, and smaller ones fixed test-first in 0.8.0 (D-120 to D-131). Still open: a run against a real Postfix (none on this machine; the test server answers a nested MAIL the way Postfix does, and Postfix is in the field-test interop matrix).
+- [x] 0.8.1: how to send from job workers (a shared `Pool`, `Timeouts::total` under the lease, each outcome mapped), for task-io's first email jobs (D-133).
 - [ ] Field test on the cPanel host's Exim on `127.0.0.1` (moved from 0.3, D-033), Microsoft 365 and Gmail submission; O-21 (what cPanel counts) and O-24 (`Auto-Submitted`) checked.
 - [ ] DKIM at public receivers (moved from 0.5, D-070): `Authentication-Results: dkim=pass` at Gmail and Outlook.com for RSA, and for Ed25519 where the receiver verifies it, from a domain with both keys published.
 - [ ] XOAUTH2 against Gmail and Microsoft 365 with real tokens.
