@@ -91,6 +91,7 @@ smtp-net = "0.8"
 | `dkim` | no | `DkimKey`, `DkimSigner`, `PreparedMessage::sign`, `ServerBuilder::dkim` (crypt-io over AWS-LC; needs a C compiler) |
 | `scram` | no | SCRAM-SHA-256, first in the default mechanism list (pure Rust) |
 | `testing` | no | the `testing` module |
+| `prebuilt-nasm` | no | aws-lc's prebuilt NASM objects (passed to tls-net and crypt-io), so a Windows x86-64 build doesn't need NASM; turns on nothing else |
 
 Without default features, addresses, messages, the session, and the DKIM
 canonicalizers build `no_std` with `alloc`.
@@ -1395,3 +1396,4 @@ Each change is recorded in `dev/PLAN.md` section 19.
 | 0.8.0 | `DomainLimit` forgets only domains with no count left; `Secret` equality takes time that depends only on the lengths; `Mailbox::parse` takes the last `<...>` as the address; many recipients deduplicate by a sorted set | D-129 |
 | 0.8.0 | New: `Server::oauth2`; `Server::{local, starttls, implicit_tls}` check the host at the first connect (`Config(InvalidHost)`) | D-130 |
 | 0.8.1 | No API change: the "From a job worker" section and `examples/prepared_job.rs` | D-133 |
+| 0.9.0 | tls-net 0.13: a TLS client given to `ServerBuilder::tls` comes from tls-net 0.13; net-io `>= 0.7.2, < 0.9`; new feature `prebuilt-nasm` | D-134 |
