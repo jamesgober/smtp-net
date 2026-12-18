@@ -13,7 +13,20 @@
 
 ---
 
-## [0.8.0] - 2026-11-12
+## [0.8.1] - 2026-12-02
+
+How to send mail from job workers. No code change.
+
+### Added
+
+- `docs/API.md` has a "From a job worker" section: one `Pool` for every
+  worker thread, `Timeouts::total` under the job lease, and what the job
+  runner does with each outcome (done, retry after `retry_after`,
+  possibly delivered, dead letter). The README shows the same in short.
+- `examples/prepared_job.rs` runs the whole path from several threads
+  against the test server.
+
+## [0.8.0] - 2026-12-02
 
 The first alpha: the same features, with the API simplified before the
 field test and a set of bugs fixed. Every rename is mapped in
@@ -401,7 +414,8 @@ The scaffold and the plan. No functional code yet.
 - `dev/PLAN.md` (purpose, scope, architecture, threats, ecosystem, open
   decisions, decision log), `dev/DIRECTIVES.md`, and `dev/ROADMAP.md`.
 
-[Unreleased]: https://github.com/jamesgober/smtp-net/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/jamesgober/smtp-net/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/jamesgober/smtp-net/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jamesgober/smtp-net/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/jamesgober/smtp-net/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/jamesgober/smtp-net/compare/v0.7.0...v0.7.1

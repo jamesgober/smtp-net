@@ -67,7 +67,7 @@
 //!
 //! ## Status
 //!
-//! `0.8.0`, the alpha: feature complete, tuned, and hardened, with the API
+//! `0.8.1`, the alpha: feature complete, tuned, and hardened, with the API
 //! simplified before the field test (`docs/release/v0.8.0.md` lists every
 //! rename from 0.7). Measured numbers are in `docs/PERFORMANCE.md`, the
 //! threat model and its tests in `docs/SECURITY.md`, platform differences

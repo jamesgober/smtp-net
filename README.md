@@ -29,7 +29,7 @@
         <strong>MSRV is 1.85+</strong> (Rust 2024 edition). <code>#![forbid(unsafe_code)]</code>.
     </p>
     <blockquote>
-        <strong>Status: alpha (<code>0.8.0</code>): feature complete, tuned, hardened, and with the API simplified for the field test.</strong> Message building, the sans-IO session, submission to the local mail server, STARTTLS and implicit TLS relays, AUTH (SCRAM-SHA-256, PLAIN, LOGIN, XOAUTH2), DKIM signing with Ed25519 and RSA, job payloads, pacing, a connection pool, CHUNKING, and DSN work and are tested. Measured performance against lettre, mail-builder, mail-send, and mail-auth is in <a href="./docs/PERFORMANCE.md"><code>docs/PERFORMANCE.md</code></a>; every threat, its defence, and the test that proves it are in <a href="./docs/SECURITY.md"><code>docs/SECURITY.md</code></a>; what differs between Linux, macOS, and Windows is in <a href="./docs/PLATFORM-NOTES.md"><code>docs/PLATFORM-NOTES.md</code></a>. Coming from 0.7: the renames are listed in <a href="./docs/release/v0.8.0.md"><code>docs/release/v0.8.0.md</code></a>. The full API is in <a href="./docs/API.md"><code>docs/API.md</code></a>, the design and every decision in <a href="./dev/PLAN.md"><code>dev/PLAN.md</code></a>, the schedule in <a href="./dev/ROADMAP.md"><code>dev/ROADMAP.md</code></a>.
+        <strong>Status: alpha (<code>0.8.1</code>): feature complete, tuned, hardened, and with the API simplified for the field test.</strong> Message building, the sans-IO session, submission to the local mail server, STARTTLS and implicit TLS relays, AUTH (SCRAM-SHA-256, PLAIN, LOGIN, XOAUTH2), DKIM signing with Ed25519 and RSA, job payloads, pacing, a connection pool, CHUNKING, and DSN work and are tested. Measured performance against lettre, mail-builder, mail-send, and mail-auth is in <a href="./docs/PERFORMANCE.md"><code>docs/PERFORMANCE.md</code></a>; every threat, its defence, and the test that proves it are in <a href="./docs/SECURITY.md"><code>docs/SECURITY.md</code></a>; what differs between Linux, macOS, and Windows is in <a href="./docs/PLATFORM-NOTES.md"><code>docs/PLATFORM-NOTES.md</code></a>. Coming from 0.7: the renames are listed in <a href="./docs/release/v0.8.0.md"><code>docs/release/v0.8.0.md</code></a>. The full API is in <a href="./docs/API.md"><code>docs/API.md</code></a>, the design and every decision in <a href="./dev/PLAN.md"><code>dev/PLAN.md</code></a>, the schedule in <a href="./dev/ROADMAP.md"><code>dev/ROADMAP.md</code></a>.
     </blockquote>
 </div>
 
@@ -150,15 +150,29 @@ pool.send(&msg)?;                                   // from any thread
 # Ok::<(), smtp_net::Error>(())
 ```
 
-For a job system, build (and sign) once in the request handler and send the stored payload from the worker; retries send the same bytes and `Message-ID`:
+For a job system, build (and sign) once in the request handler and send the stored payload from the worker; retries send the same bytes and `Message-ID`. One `Pool` serves every worker thread, and `Timeouts::total` keeps a send inside the job's lease:
 
 ```rust,no_run
 # let msg = smtp_net::Message::text("no-reply@example.com", "user@example.org", "Hi", "Hello")?;
 let payload = msg.prepare()?.encode();                        // stored with the job
+
+// Once per process:
+let mut timeouts = smtp_net::Timeouts::local();
+timeouts.total = Some(std::time::Duration::from_secs(55));    // under a 60 s lease
+let pool = smtp_net::Pool::new(smtp_net::Server::local().to_builder().timeouts(timeouts).build()?, 4)?;
+
+// In the job handler, on any worker thread:
 let prepared = smtp_net::PreparedMessage::decode(&payload)?;  // a damaged payload is refused
-smtp_net::send_prepared(&smtp_net::Server::local(), &prepared)?;
+match pool.send_prepared(&prepared) {
+    Ok(_) => {}                                               // done
+    Err(e) if e.possibly_delivered() => {}                    // the server may have it
+    Err(e) if e.is_temporary() => { let _ = e.retry_after(); } // retry, after this if given
+    Err(_) => {}                                              // dead-letter
+}
 # Ok::<(), smtp_net::Error>(())
 ```
+
+`examples/prepared_job.rs` runs the whole path against the test server.
 
 Stay under a host's hourly cap (cPanel accepts mail over its cap, then queues or drops it):
 
