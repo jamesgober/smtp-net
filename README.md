@@ -29,7 +29,7 @@
         <strong>MSRV is 1.85+</strong> (Rust 2024 edition). <code>#![forbid(unsafe_code)]</code>.
     </p>
     <blockquote>
-        <strong>Status: alpha (<code>0.8.1</code>): feature complete, tuned, hardened, and with the API simplified for the field test.</strong> Message building, the sans-IO session, submission to the local mail server, STARTTLS and implicit TLS relays, AUTH (SCRAM-SHA-256, PLAIN, LOGIN, XOAUTH2), DKIM signing with Ed25519 and RSA, job payloads, pacing, a connection pool, CHUNKING, and DSN work and are tested. Measured performance against lettre, mail-builder, mail-send, and mail-auth is in <a href="./docs/PERFORMANCE.md"><code>docs/PERFORMANCE.md</code></a>; every threat, its defence, and the test that proves it are in <a href="./docs/SECURITY.md"><code>docs/SECURITY.md</code></a>; what differs between Linux, macOS, and Windows is in <a href="./docs/PLATFORM-NOTES.md"><code>docs/PLATFORM-NOTES.md</code></a>. Coming from 0.7: the renames are listed in <a href="./docs/release/v0.8.0.md"><code>docs/release/v0.8.0.md</code></a>. The full API is in <a href="./docs/API.md"><code>docs/API.md</code></a>, the design and every decision in <a href="./dev/PLAN.md"><code>dev/PLAN.md</code></a>, the schedule in <a href="./dev/ROADMAP.md"><code>dev/ROADMAP.md</code></a>.
+        <strong>Status: alpha (<code>0.9.0</code>): feature complete, tuned, hardened, and with the API simplified for the field test.</strong> Message building, the sans-IO session, submission to the local mail server, STARTTLS and implicit TLS relays, AUTH (SCRAM-SHA-256, PLAIN, LOGIN, XOAUTH2), DKIM signing with Ed25519 and RSA, job payloads, pacing, a connection pool, CHUNKING, and DSN work and are tested. Measured performance against lettre, mail-builder, mail-send, and mail-auth is in <a href="./docs/PERFORMANCE.md"><code>docs/PERFORMANCE.md</code></a>; every threat, its defence, and the test that proves it are in <a href="./docs/SECURITY.md"><code>docs/SECURITY.md</code></a>; what differs between Linux, macOS, and Windows is in <a href="./docs/PLATFORM-NOTES.md"><code>docs/PLATFORM-NOTES.md</code></a>. Coming from 0.7: the renames are listed in <a href="./docs/release/v0.8.0.md"><code>docs/release/v0.8.0.md</code></a>. The full API is in <a href="./docs/API.md"><code>docs/API.md</code></a>, the design and every decision in <a href="./dev/PLAN.md"><code>dev/PLAN.md</code></a>, the schedule in <a href="./dev/ROADMAP.md"><code>dev/ROADMAP.md</code></a>.
     </blockquote>
 </div>
 
@@ -46,13 +46,13 @@ smtp-net = "0.8"
 The default features include TLS through tls-net (rustls). For submission to a mail server on the same machine only, without building rustls:
 
 ```toml
-smtp-net = { version = "0.8", default-features = false, features = ["client"] }
+smtp-net = { version = "0.9", default-features = false, features = ["client"] }
 ```
 
 With DKIM signing and SCRAM-SHA-256:
 
 ```toml
-smtp-net = { version = "0.8", features = ["dkim", "scram"] }
+smtp-net = { version = "0.9", features = ["dkim", "scram"] }
 ```
 
 ## Quick start
@@ -196,6 +196,7 @@ Below the crate root, `smtp_net::protocol` is the sans-IO `Session` (bytes in, b
 | `dkim` | no | DKIM signing with Ed25519-SHA256 and RSA-SHA256 through crypt-io (AWS-LC; needs a C compiler) |
 | `scram` | no | SCRAM-SHA-256 (pure Rust, `no_std`); first in the default mechanism list when on |
 | `testing` | no | `smtp_net::testing`: `TestServer` (loopback SMTP server with fault injection, AUTH, BDAT, TLS), `ScriptedServer`, `Transcript` |
+| `prebuilt-nasm` | no | aws-lc's prebuilt NASM objects, so a Windows x86-64 build with `tls` or `dkim` doesn't need NASM installed |
 
 Without default features the core (addresses, messages, the session, the DKIM canonicalizers) is `no_std` with `alloc`.
 

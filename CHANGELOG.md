@@ -13,6 +13,26 @@
 
 ---
 
+## [0.9.0] - 2026-12-18
+
+tls-net 0.13, so an app with an HTTP stack on tls-net 0.13 builds one copy
+of it. No change to smtp-net's own API.
+
+### Changed
+
+- tls-net 0.13 (was 0.9.1), with the same features: aws-lc, webpki-roots,
+  and net-io. A TLS client passed to `ServerBuilder::tls` must come from
+  tls-net 0.13. The hybrid post-quantum key exchange is offered first, with
+  a classic fallback.
+- net-io may be 0.7 or 0.8 (`>= 0.7.2, < 0.9`), as tls-net 0.13 allows, so
+  the two always share one copy. If a build reports two, run
+  `cargo update -p net-io`.
+
+### Added
+
+- `prebuilt-nasm`: passed through to tls-net and crypt-io, so a Windows
+  x86-64 build doesn't need NASM. It turns on nothing else.
+
 ## [0.8.1] - 2026-12-02
 
 How to send mail from job workers. No code change.
@@ -414,7 +434,8 @@ The scaffold and the plan. No functional code yet.
 - `dev/PLAN.md` (purpose, scope, architecture, threats, ecosystem, open
   decisions, decision log), `dev/DIRECTIVES.md`, and `dev/ROADMAP.md`.
 
-[Unreleased]: https://github.com/jamesgober/smtp-net/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/jamesgober/smtp-net/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/jamesgober/smtp-net/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jamesgober/smtp-net/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jamesgober/smtp-net/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/jamesgober/smtp-net/compare/v0.7.1...v0.7.2

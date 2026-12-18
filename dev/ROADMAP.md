@@ -104,6 +104,7 @@ Depends on: task-io in production and the first site live (James).
 
 ## v0.9.x - Beta and the pre-1.0 polish pass
 Exit: no API change request open; every review finding closed test-first; the 1.0 readiness note written and handed to James.
+- [x] 0.9.0: tls-net 0.13, so applications that also use it for HTTP build one copy; `prebuilt-nasm` passthrough (D-134).
 - [ ] Revisit every accepted gap and every item this file moved (D-025 `tls` default, D-033 field test, IDNA and SASLprep gaps, any 0.6 target miss), and close or re-record each with its reason.
 - [ ] Re-tune performance against lettre and mail-builder on current versions; republish `docs/PERFORMANCE.md`.
 - [ ] Re-run the security and edge-case review (PLAN 10, 12.10) with an adversarial reader; every finding fixed test-first.
